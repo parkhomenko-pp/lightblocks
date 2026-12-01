@@ -437,10 +437,9 @@ public class PlayGesturesInput extends PlayScreenInput {
         }
 
         public void resize(OnScreenGamepad.IOnScreenButtonsScreen screen, float padding) {
-            float gameboardWidth = BlockActor.blockWidth * Gameboard.GAMEBOARD_COLUMNS;
 
             setWidth(BlockActor.blockWidth * Tetromino.TETROMINO_BLOCKCOUNT);
-            setX(screen.getStage().getWidth() / 2 + gameboardWidth / 2 + 15);
+            setX(screen.getGameboardRight() + 15);
             setY(screen.getGameboardTop() - getWidth() - padding);
             setHeight(screen.getStage().getWidth() - padding - getX());
 
@@ -448,9 +447,11 @@ public class PlayGesturesInput extends PlayScreenInput {
     }
 
     public static class HoldButton extends Button {
+        private final Label buttonLabel;
+
         public HoldButton(LightBlocksGame app, PlayScreen playScreen, InputListener inputListener) {
             super(app.skin, LightBlocksGame.SKIN_BUTTON_SMOKE);
-            Label buttonLabel = new Label(app.TEXTS.get("labelHold").toUpperCase(), app.skin, LightBlocksGame.SKIN_FONT_TITLE);
+            buttonLabel = new Label(app.TEXTS.get("labelHold").toUpperCase(), app.skin, LightBlocksGame.SKIN_FONT_TITLE);
             buttonLabel.setAlignment(Align.top);
             buttonLabel.setFontScale(.8f);
             add(buttonLabel).fill().expand();
@@ -466,10 +467,12 @@ public class PlayGesturesInput extends PlayScreenInput {
         }
 
         public void resize(OnScreenGamepad.IOnScreenButtonsScreen screen, float padding) {
-            float gameboardWidth = BlockActor.blockWidth * Gameboard.GAMEBOARD_COLUMNS;
 
-            setX(screen.getStage().getWidth() / 2 + gameboardWidth / 2 + 15);
+            setX(screen.getGameboardRight() + 15);
             setY(screen.getGameboardTop());
+            // in landscape layout, next and hold piece are shown right of the gameboard: hide the label there,
+            // the touch area still works
+            buttonLabel.setVisible(!(screen instanceof PlayScreen && ((PlayScreen) screen).isLandscapeLayout()));
             setHeight(screen.getStage().getWidth() - padding - getX());
             setWidth(BlockActor.blockWidth * Tetromino.TETROMINO_BLOCKCOUNT);
 
@@ -700,10 +703,9 @@ public class PlayGesturesInput extends PlayScreenInput {
 
 
         public void resize() {
-            float gameboardWidth = BlockActor.blockWidth * Gameboard.GAMEBOARD_COLUMNS;
             holdButton.resize(playScreen, PADDING);
 
-            rotateRight.setPosition(playScreen.getStage().getWidth() / 2 + gameboardWidth / 2 + 2 * PADDING,
+            rotateRight.setPosition(playScreen.getGameboardRight() + 2 * PADDING,
                     PADDING * 3 + playScreen.getCenterPosY());
             rotateRight.setSize(playScreen.getStage().getWidth() - rotateRight.getX() - PADDING,
                     playScreen.getStage().getHeight() * .4f - rotateRight.getY() - PADDING);

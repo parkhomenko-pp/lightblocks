@@ -352,6 +352,11 @@ public class OnScreenGamepad extends Group {
 
         float getGameboardTop();
 
+        /**
+         * @return x position of the gameboard's right edge
+         */
+        float getGameboardRight();
+
         boolean isLandscape();
     }
 

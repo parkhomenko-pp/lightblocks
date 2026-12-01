@@ -11,6 +11,7 @@ import de.golfgl.lightblocks.model.MultiplayerModel;
 import de.golfgl.lightblocks.model.PracticeModel;
 import de.golfgl.lightblocks.model.RetroMarathonModel;
 import de.golfgl.lightblocks.model.SprintModel;
+import de.golfgl.lightblocks.model.TimedModel;
 import de.golfgl.lightblocks.model.TutorialModel;
 import de.golfgl.lightblocks.multiplayer.AbstractMultiplayerRoom;
 import de.golfgl.lightblocks.multiplayer.ServerMultiplayerManager;
@@ -31,6 +32,7 @@ public class InitGameParameters {
     private String missionId;
     private GameMode gameMode;
     private int modeType;
+    private int timeLimitMinutes;
 
     // for Multiplayer
     private AbstractMultiplayerRoom multiplayerRoom;
@@ -140,6 +142,14 @@ public class InitGameParameters {
         this.modeType = modeType;
     }
 
+    public int getTimeLimitMinutes() {
+        return timeLimitMinutes;
+    }
+
+    public void setTimeLimitMinutes(int timeLimitMinutes) {
+        this.timeLimitMinutes = timeLimitMinutes;
+    }
+
     public GameModel newGameModelInstance() {
         switch (gameMode) {
             case Sprint:
@@ -158,6 +168,8 @@ public class InitGameParameters {
                 return new BackendBattleModel();
             case ModernFreeze:
                 return new ModernFreezeModel();
+            case Timed:
+                return new TimedModel();
             case DeviceMultiplayer:
                 return new DeviceMultiplayerModel();
             case ServerMultiplayer:
@@ -166,5 +178,5 @@ public class InitGameParameters {
         throw new IllegalStateException("Unsupported game mode");
     }
 
-    public enum GameMode {Multiplayer, Marathon, Tutorial, Sprint, MarathonRetro89, Practice, TurnbasedBattle, ModernFreeze, ServerMultiplayer, DeviceMultiplayer}
+    public enum GameMode {Multiplayer, Marathon, Tutorial, Sprint, MarathonRetro89, Practice, TurnbasedBattle, ModernFreeze, ServerMultiplayer, DeviceMultiplayer, Timed}
 }

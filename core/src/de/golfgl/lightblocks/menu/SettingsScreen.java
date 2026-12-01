@@ -198,6 +198,19 @@ public class SettingsScreen extends AbstractMenuDialog {
             });
             showGhostpiece.focusToSouth =  colorModeCheck;
 
+            final FaRadioButton<Boolean> screenLayoutButton = new FaRadioButton<>(app.skin,
+                    GlowLabelButton.FONT_SCALE_SUBMENU, false);
+            screenLayoutButton.addEntry(false, "", app.TEXTS.get("menuScreenLayoutPortrait"));
+            screenLayoutButton.addEntry(true, "", app.TEXTS.get("menuScreenLayoutLandscape"));
+            screenLayoutButton.setValue(app.localPrefs.isLandscapeLayout());
+            screenLayoutButton.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    app.localPrefs.setLandscapeLayout(screenLayoutButton.getValue());
+                    app.unlockOrientation();
+                }
+            });
+
             GlowLabelButton gamePadButton = new GlowLabelButton(FontAwesome.DEVICE_GAMEPAD, app.TEXTS.get
                     ("menuGamepadConfig"), app.skin, GlowLabelButton.FONT_SCALE_SUBMENU, 1f);
             gamePadButton.addListener(new ChangeListener() {
@@ -262,13 +275,16 @@ public class SettingsScreen extends AbstractMenuDialog {
             gridIntensity.add(gridPreview);
             gridIntensity.add(gridIntensitySlider).minHeight(40).fill(false, true)
                     .width(.5f * LightBlocksGame.nativeGameWidth).left();
-            add(gridIntensity).padTop(12);
+            add(gridIntensity).padTop(4);
 
             row();
             add(showGhostpiece);
 
             row();
-            add(colorModeCheck).padTop(-10).padBottom(12);
+            add(colorModeCheck).padTop(-10);
+
+            row();
+            add(screenLayoutButton);
 
             if (app.canInstallTheme()) {
                 row();
@@ -288,6 +304,7 @@ public class SettingsScreen extends AbstractMenuDialog {
             addFocusableActor(gridIntensitySlider);
             addFocusableActor(colorModeCheck);
             addFocusableActor(showGhostpiece);
+            addFocusableActor(screenLayoutButton);
             addFocusableActor(gamePadButton);
             addFocusableActor(themeButton);
         }

@@ -27,6 +27,9 @@ public class LocalPrefs {
     private static final String PREF_KEY_MODE_TYPE = "modeType";
     private static final String PREF_KEY_LEVEL = "beginningLevel";
     private static final String PREF_KEY_FREEZE_DIFFICULTY = "freezeDifficulty";
+    private static final String PREF_KEY_TIMED_MINUTES = "timedMinutes";
+    private static final String PREF_KEY_TIMED_LEVEL = "timedLevel";
+    private static final String PREF_KEY_LANDSCAPE_LAYOUT = "landscapeLayout";
     private static final String PREF_KEY_SPACTIVEPAGE = "singlePlayerPage";
     private static final String PREF_KEY_MPACTIVEPAGE = "multiplayerPage";
     private static final String KEY_SCREENSHOWNPREFIX = "versionShownScreen_";
@@ -324,6 +327,39 @@ public class LocalPrefs {
 
     public void saveFreezeDifficulty(int difficulty) {
         prefs.putInteger(PREF_KEY_FREEZE_DIFFICULTY, difficulty);
+        prefs.flush();
+    }
+
+    public int getTimedMinutes(int defaultValue) {
+        return prefs.getInteger(PREF_KEY_TIMED_MINUTES, defaultValue);
+    }
+
+    public int getTimedBeginningLevel() {
+        return prefs.getInteger(PREF_KEY_TIMED_LEVEL, 0);
+    }
+
+    public void saveTimedSettings(int minutes, int beginningLevel) {
+        prefs.putInteger(PREF_KEY_TIMED_MINUTES, minutes);
+        prefs.putInteger(PREF_KEY_TIMED_LEVEL, beginningLevel);
+        prefs.flush();
+    }
+
+    /**
+     * @return true if the user chose the landscape screen layout, false for the default portrait layout
+     */
+    public boolean isLandscapeLayout() {
+        return prefs.getBoolean(PREF_KEY_LANDSCAPE_LAYOUT, false);
+    }
+
+    /**
+     * @return true if the user (or the first start auto detection) already chose a screen layout
+     */
+    public boolean hasLandscapeLayoutSetting() {
+        return prefs.contains(PREF_KEY_LANDSCAPE_LAYOUT);
+    }
+
+    public void setLandscapeLayout(boolean landscapeLayout) {
+        prefs.putBoolean(PREF_KEY_LANDSCAPE_LAYOUT, landscapeLayout);
         prefs.flush();
     }
 

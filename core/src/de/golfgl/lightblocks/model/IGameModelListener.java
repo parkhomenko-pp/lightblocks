@@ -65,6 +65,6 @@ public interface IGameModelListener {
         newLevel, tSpin, doubleSpecial, tenLinesCleared, hundredBlocksDropped, dropSpeedLevel,
         boardCleared, newHighscore, gameOver, gameWon, gameSuccess, playerOver,
         bonusScore, comboCount, turnOver, turnGarbage, prepare, endFreezeMode, turnSurvive,
-        freeText
+        freeText, timeUp
     }
 }

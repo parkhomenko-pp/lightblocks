@@ -198,6 +198,14 @@ public class LightBlocksGame extends Game implements IGameServiceListener, IPush
             Gdx.app.error("Application", "Controllers not instantiated", t);
         }
 
+        // on first start, choose the screen layout matching the display. Afterwards only the setting counts.
+        if (!localPrefs.hasLandscapeLayoutSetting())
+            localPrefs.setLandscapeLayout(Gdx.graphics.getWidth()
+                    >= Gdx.graphics.getHeight() * PlayScreen.LANDSCAPE_LAYOUT_MIN_ASPECT);
+
+        // apply the user's screen layout choice (locks to landscape on mobile platforms if chosen)
+        unlockOrientation();
+
         mainMenuScreen = new MainMenuScreen(this);
 
         // Replay-Modus wurde gestartet => hier dann nix weiter tun
@@ -422,7 +430,8 @@ public class LightBlocksGame extends Game implements IGameServiceListener, IPush
     }
 
     /**
-     * unlocks the orientation
+     * unlocks the orientation. If the user chose the landscape layout, platforms should keep the screen
+     * in landscape (but may rotate between both landscape directions)
      */
     public void unlockOrientation() {
 

@@ -92,6 +92,11 @@ public class OnScreenGamepadConfigscreen extends AbstractScreen implements OnScr
     }
 
     @Override
+    public float getGameboardRight() {
+        return stage.getWidth() / 2 + Gameboard.GAMEBOARD_COLUMNS * BlockActor.blockWidth / 2;
+    }
+
+    @Override
     public float getGameboardTop() {
         return gameboardTable.getY() + gameboardTable.getHeight()
                 - (Gameboard.GAMEBOARD_ALLROWS - Gameboard.GAMEBOARD_NORMALROWS) * BlockActor.blockWidth;

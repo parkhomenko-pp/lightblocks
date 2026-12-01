@@ -31,6 +31,7 @@ public class SinglePlayerScreen extends AbstractMenuDialog {
     public static final int PAGEIDX_PRACTICE = 3;
     public static final int PAGEIDX_SPRINT = 4;
     public static final int PAGEIDX_FREEZE = 5;
+    public static final int PAGEIDX_TIMED = 6;
     private PagedScrollPane modePager;
     private Button leaderboardButton;
 
@@ -68,6 +69,7 @@ public class SinglePlayerScreen extends AbstractMenuDialog {
         modePager.addPage(new SimpleGameModeGroup.PracticeModeGroup(this, app));
         modePager.addPage(new SimpleGameModeGroup.SprintModeGroup(this, app));
         modePager.addPage(new SimpleGameModeGroup.ModernFreezeModeGroup(this, app));
+        modePager.addPage(new SimpleGameModeGroup.TimedModeGroup(this, app));
         modePager.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -166,6 +168,9 @@ public class SinglePlayerScreen extends AbstractMenuDialog {
             Button freezeButton = addPageScrollInfoButton(app.TEXTS.get("labelModel_modernfreeze2"),
                     app.TEXTS.get("introModelModernFreeze"), PAGEIDX_FREEZE);
 
+            Button timedButton = addPageScrollInfoButton(app.TEXTS.get("labelModel_timed"),
+                    app.TEXTS.get("introModelTimed"), PAGEIDX_TIMED);
+
             table.pad(0, 20, 0, 20);
             table.row();
             Label label1 = new ScaledLabel(app.TEXTS.get("introGameModels"), app.skin,
@@ -188,6 +193,9 @@ public class SinglePlayerScreen extends AbstractMenuDialog {
 
             table.row().padTop(10);
             table.add(freezeButton).fill();
+
+            table.row().padTop(10);
+            table.add(timedButton).fill();
         }
 
         public void scrollToActor(Actor focused) {

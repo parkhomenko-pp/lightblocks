@@ -72,8 +72,9 @@ public class IOSLauncher extends MyAppDelegate {
 
             @Override
             public void unlockOrientation() {
+                boolean landscapeOnly = localPrefs != null && localPrefs.isLandscapeLayout();
                 config.orientationLandscape = true;
-                config.orientationPortrait = true;
+                config.orientationPortrait = !landscapeOnly;
             }
 
             @Override

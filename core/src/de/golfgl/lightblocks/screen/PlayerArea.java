@@ -74,6 +74,10 @@ public class PlayerArea extends Group implements IGameModelListener {
     private int currentShownTime;
     private int shownGarbageAmount;
     private float volumeFactor = 1f;
+    // landscape layout: gameboard uses full height, score table left, next and hold piece right of gameboard
+    private boolean landscapeLayout;
+    private Integer[][] nextPieceRelPos;
+    private Integer[][] holdPieceRelPos;
 
     public PlayerArea(LightBlocksGame app, PlayScreen playScreen) {
         this.app = app;
@@ -627,6 +631,7 @@ public class PlayerArea extends Group implements IGameModelListener {
 
         final float offsetX = getNextPieceXPos();
         final float offsetY = getNextPieceYPos();
+        nextPieceRelPos = copyPositions(relativeBlockPositions);
 
         for (int i = 0; i < Tetromino.TETROMINO_BLOCKCOUNT; i++) {
             nextTetro[i] = new BlockActor(app, blockType, true);
@@ -643,12 +648,158 @@ public class PlayerArea extends Group implements IGameModelListener {
     }
 
     protected float getNextPieceYPos() {
+        if (landscapeLayout)
+            return (Gameboard.GAMEBOARD_NORMALROWS - 2.5f - (gameModel.isModernRotation() ? 1 : 0)) * BlockActor.blockWidth;
+
         return (Gameboard.GAMEBOARD_NORMALROWS - (gameModel.isModernRotation() ? 1 : 0) + .3f) * BlockActor.blockWidth;
     }
 
     protected float getNextPieceXPos() {
+        if (landscapeLayout)
+            return blockGroup.getWidth() + NINE_PATCH_BORDER_SIZE + BlockActor.blockWidth * .5f;
+
         return getWidth() - blockGroup.getX() - (Tetromino.TETROMINO_BLOCKCOUNT -
                 .3f) * BlockActor.blockWidth + Math.min(getX() / 2, BlockActor.blockWidth * 2.5f);
+    }
+
+    protected float getHoldPieceYPos() {
+        if (landscapeLayout)
+            return getNextPieceYPos() - 4.5f * BlockActor.blockWidth;
+
+        return getNextPieceYPos();
+    }
+
+    protected float getHoldPieceXPos() {
+        if (landscapeLayout)
+            return getNextPieceXPos();
+
+        float offsetX = blockGroup.getX() - (Tetromino.TETROMINO_BLOCKCOUNT + 1.5f) * BlockActor.blockWidth;
+        if (offsetX < scoreTable.getX() + scoreTable.getWidth())
+            offsetX = getNextPieceXPos() - (Tetromino.TETROMINO_BLOCKCOUNT + .5f) * BlockActor.blockWidth;
+        return offsetX;
+    }
+
+    private static Integer[][] copyPositions(Integer[][] positions) {
+        if (positions == null)
+            return null;
+
+        Integer[][] copy = new Integer[positions.length][];
+        for (int i = 0; i < positions.length; i++)
+            copy[i] = new Integer[]{positions[i][0], positions[i][1]};
+        return copy;
+    }
+
+    public boolean isLandscapeLayout() {
+        return landscapeLayout;
+    }
+
+    public void setLandscapeLayout(boolean landscapeLayout) {
+        this.landscapeLayout = landscapeLayout;
+        resetScoreTableScale();
+    }
+
+    private static final float LANDSCAPE_MARGIN = 8;
+    private static final float LANDSCAPE_TABLE_GAP = 12;
+    // the score table may get shrinked down to this scale on narrow (e.g. square) screens
+    private static final float LANDSCAPE_MIN_TABLE_SCALE = .7f;
+
+    /**
+     * @return distance from this area's left edge to the visual left edge of the gameboard, including its border
+     * and the rotated game type label
+     */
+    private float getLandscapeBoardLeftOffset() {
+        return blockGroup.getX() - 2 * NINE_PATCH_BORDER_SIZE - 2 - gameType.getPrefHeight();
+    }
+
+    /**
+     * @return distance from this area's left edge to the right edge of next and hold piece (max 4 blocks wide)
+     */
+    private float getLandscapePreviewRightOffset() {
+        return blockGroup.getX() + getNextPieceXPos() + Tetromino.TETROMINO_BLOCKCOUNT * BlockActor.blockWidth;
+    }
+
+    /**
+     * @return minimum world width needed for the landscape layout: (shrinked) score table, gameboard and the
+     * preview pieces right of it
+     */
+    public float getLandscapeMinWorldWidth() {
+        resetScoreTableScale();
+        scoreTable.validate();
+        float leftPanel = LANDSCAPE_MARGIN + scoreTable.getPrefWidth() * LANDSCAPE_MIN_TABLE_SCALE
+                + LANDSCAPE_TABLE_GAP;
+        float boardAndPreview = getLandscapePreviewRightOffset() - getLandscapeBoardLeftOffset();
+        return leftPanel + boardAndPreview + LANDSCAPE_MARGIN;
+    }
+
+    /**
+     * @return minimum world height needed for the landscape layout: the gameboard with its borders
+     */
+    public static float getLandscapeMinWorldHeight() {
+        return Gameboard.GAMEBOARD_NORMALROWS * BlockActor.blockWidth + 2 * NINE_PATCH_BORDER_SIZE + 2;
+    }
+
+    private void resetScoreTableScale() {
+        scoreTable.setTransform(false);
+        scoreTable.setScale(1f);
+    }
+
+    /**
+     * landscape layout: the gameboard fills the full height. The score table is placed left of it, next and
+     * hold piece right of it (by {@link #relayoutPreviewPieces()}). The gameboard is horizontally centered if
+     * there is enough space, otherwise moved right as far as the preview pieces allow. If the score table still
+     * does not fit, it gets shrinked.
+     */
+    public void layoutLandscape(float stageWidth, float stageHeight) {
+        resetScoreTableScale();
+        scoreTable.validate();
+        float tableWidth = scoreTable.getPrefWidth();
+        float boardLeftOffset = getLandscapeBoardLeftOffset();
+
+        float gridBottom = (stageHeight - blockGroup.getGridHeight()) / 2;
+
+        float areaX = (stageWidth - getWidth()) / 2;
+        float neededBoardLeft = LANDSCAPE_MARGIN + tableWidth + LANDSCAPE_TABLE_GAP;
+        if (areaX + boardLeftOffset < neededBoardLeft) {
+            float maxAreaX = stageWidth - LANDSCAPE_MARGIN - getLandscapePreviewRightOffset();
+            areaX = Math.max(areaX, Math.min(maxAreaX, neededBoardLeft - boardLeftOffset));
+        }
+        setPosition(areaX, gridBottom - blockGroup.getY());
+
+        float boardLeft = getX() + boardLeftOffset;
+        float scale = MathUtils.clamp((boardLeft - LANDSCAPE_MARGIN - LANDSCAPE_TABLE_GAP) / tableWidth,
+                LANDSCAPE_MIN_TABLE_SCALE, 1f);
+        if (scale < 1f) {
+            scoreTable.setTransform(true);
+            scoreTable.setScale(scale);
+        }
+
+        float halfTableWidth = tableWidth * scale / 2;
+        float tableCenterX = Math.max(LANDSCAPE_MARGIN + halfTableWidth,
+                Math.min(boardLeft / 2, boardLeft - LANDSCAPE_TABLE_GAP - halfTableWidth));
+        scoreTable.setX(tableCenterX - getX());
+        scoreTable.setY(blockGroup.getY() + blockGroup.getGridHeight() - scoreTable.getPrefHeight() * scale / 2);
+    }
+
+    /**
+     * moves next and hold piece to the position matching the current layout
+     */
+    public void relayoutPreviewPieces() {
+        if (gameModel == null)
+            return;
+
+        if (nextPieceRelPos != null)
+            movePreviewPiece(nextTetro, nextPieceRelPos, getNextPieceXPos(), getNextPieceYPos());
+
+        if (holdPieceRelPos != null)
+            movePreviewPiece(holdTetro, holdPieceRelPos, getHoldPieceXPos(), getHoldPieceYPos());
+    }
+
+    private void movePreviewPiece(BlockActor[] blocks, Integer[][] relPos, float offsetX, float offsetY) {
+        for (int i = 0; i < Tetromino.TETROMINO_BLOCKCOUNT; i++) {
+            if (blocks[i] != null)
+                blocks[i].setMoveAction(Actions.moveTo(offsetX + relPos[i][0] * BlockActor.blockWidth,
+                        offsetY + relPos[i][1] * BlockActor.blockWidth, .1f, Interpolation.fade));
+        }
     }
 
     @Override
@@ -682,12 +833,9 @@ public class PlayerArea extends Group implements IGameModelListener {
     @Override
     public void swapHoldAndActivePiece(Integer[][] newHoldPiecePositions, Integer[][] oldActivePiecePositions,
                                        Integer[][] newActivePiecePositions, int ghostPieceDistance, int holdBlockType) {
-        float offsetX;
-        float offsetY = getNextPieceYPos();
-
-        offsetX = blockGroup.getX() - (Tetromino.TETROMINO_BLOCKCOUNT + 1.5f) * BlockActor.blockWidth;
-        if (offsetX < scoreTable.getX() + scoreTable.getWidth())
-            offsetX = getNextPieceXPos() - (Tetromino.TETROMINO_BLOCKCOUNT + .5f) * BlockActor.blockWidth;
+        float offsetX = getHoldPieceXPos();
+        float offsetY = getHoldPieceYPos();
+        holdPieceRelPos = copyPositions(newHoldPiecePositions);
 
         final BlockActor[] oldHoldTetro = new BlockActor[Tetromino.TETROMINO_BLOCKCOUNT];
 
@@ -843,6 +991,13 @@ public class PlayerArea extends Group implements IGameModelListener {
                 text = app.TEXTS.format("motivationGameWon");
                 duration = 10;
                 playSound = false;
+                break;
+            case timeUp:
+                text = app.TEXTS.format("motivationTimeUp");
+                duration = 10;
+                playSound = false;
+
+                noLineClearAnimation = true;
                 break;
             case gameSuccess:
                 text = app.TEXTS.format("motivationGameSuccess");

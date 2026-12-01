@@ -342,4 +342,10 @@ public class MultiplayerPlayScreen extends PlayScreen implements IRoomListener {
             currNum++;
         }
     }
+
+    @Override
+    protected boolean isLandscapeLayoutSupported() {
+        // multiplayer has its own landscape handling for the other players' gameboards
+        return false;
+    }
 }

@@ -56,6 +56,9 @@ import de.golfgl.lightblocks.state.InitGameParameters;
  */
 
 public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScreenButtonsScreen {
+    // on first start, the landscape layout is preselected for landscape and (nearly) square screens,
+    // as found on handheld consoles
+    public static final float LANDSCAPE_LAYOUT_MIN_ASPECT = .9f;
 
     private static final float GAMEOVER_TOUCHFREEZE = 1.5f;
     protected final TextButton pauseButton;
@@ -588,8 +591,28 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
         return pauseButton.isVisible();
     }
 
+    /**
+     * @return true if this screen can show the landscape layout (one gameboard filling the full height,
+     * score left and next/hold piece right of it)
+     */
+    protected boolean isLandscapeLayoutSupported() {
+        // gravity input forces portrait orientation, so it keeps the portrait layout
+        return gameModel != null && !gameModel.hasSecondGameboard() && (inputAdapter == null
+                || !Input.Orientation.Portrait.equals(inputAdapter.getRequestedScreenOrientation()));
+    }
+
     @Override
     public void resize(int width, int height) {
+        // the setting alone decides the layout, no matter what the screen's aspect ratio is.
+        // The aspect ratio is only used to preselect the setting on first start, see LightBlocksGame
+        boolean useLandscapeLayout = app.localPrefs.isLandscapeLayout() && isLandscapeLayoutSupported();
+        if (useLandscapeLayout != playerArea.isLandscapeLayout()) {
+            playerArea.setLandscapeLayout(useLandscapeLayout);
+            stage.setViewport(useLandscapeLayout
+                    ? getNewViewport(playerArea.getLandscapeMinWorldWidth(), PlayerArea.getLandscapeMinWorldHeight())
+                    : getNewViewport(LightBlocksGame.nativeGameWidth, LightBlocksGame.nativeGameHeight));
+        }
+
         super.resize(width, height);
 
         if (overlayWindow != null) {
@@ -613,6 +636,44 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
                 backgroundImage.setScaling(Scaling.none);
         }
 
+        if (playerArea.isLandscapeLayout())
+            playerArea.layoutLandscape(stage.getWidth(), stage.getHeight());
+        else
+            layoutPortrait();
+
+        playerArea.relayoutPreviewPieces();
+
+        pauseButton.getLabel().setFontScale(MathUtils.clamp((float) width / height, 1f, 2f));
+        pauseButton.pack();
+        pauseButton.setSize(pauseButton.getWidth() * 1.2f, pauseButton.getHeight() * 1.2f);
+
+        PlayScoreTable scoreTable = playerArea.scoreTable;
+        if (playerArea.isLandscapeLayout())
+            // landscape: pause button centered below the (maybe shrinked) score table
+            pauseButton.setPosition(scoreTable.getX() - pauseButton.getWidth() / 2,
+                    scoreTable.getY() - scoreTable.getPrefHeight() * scoreTable.getScaleY() / 2
+                            - pauseButton.getHeight() - 15);
+        else if ((scoreTable.getX() + playerArea.getX() - scoreTable.getPrefWidth() / 2) > pauseButton.getWidth())
+            pauseButton.setPosition(scoreTable.getX() - scoreTable.getPrefWidth() / 2 - pauseButton.getWidth(),
+                    (scoreTable.getHeight() - pauseButton.getHeight()) / 2 + scoreTable.getY());
+        else
+            pauseButton.setPosition(scoreTable.getX() - scoreTable.getPrefWidth() / 2, scoreTable.getY() - 2f * pauseButton.getHeight());
+
+        if (inputAdapter != null) {
+            inputAdapter.setPlayScreen(this, app);
+
+            // this is named PortraitGameBlocker, because there is only portrait modus forced for gravity input
+            Input.Orientation requestedScreenOrientation = inputAdapter.getRequestedScreenOrientation();
+            if (requestedScreenOrientation != null && (requestedScreenOrientation.equals(Input.Orientation.Portrait)
+                    && !isLandscape() || isLandscape() && requestedScreenOrientation.equals(Input.Orientation.Landscape)))
+                removeGameBlocker(usePortraitGameBlocker);
+        }
+    }
+
+    /**
+     * the classic layout, used in portrait and in landscape when the landscape layout is not chosen
+     */
+    private void layoutPortrait() {
         int gameboardAlignment = inputAdapter != null ? inputAdapter.getRequestedGameboardAlignment() : 0;
         boolean showTwoFullGameboards = gameModel.hasSecondGameboard() &&
                 (gameboardAlignment == 0 || !gameModel.isSecondGameboardOptional());
@@ -651,27 +712,6 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
             }
             playerArea.setFillLevelsVisible(secondPlayer.getX() + LightBlocksGame.nativeGameWidth * .6f > stage.getWidth());
         }
-
-        pauseButton.getLabel().setFontScale(MathUtils.clamp((float) width / height, 1f, 2f));
-        pauseButton.pack();
-        pauseButton.setSize(pauseButton.getWidth() * 1.2f, pauseButton.getHeight() * 1.2f);
-
-        PlayScoreTable scoreTable = playerArea.scoreTable;
-        if ((scoreTable.getX() + playerArea.getX() - scoreTable.getPrefWidth() / 2) > pauseButton.getWidth())
-            pauseButton.setPosition(scoreTable.getX() - scoreTable.getPrefWidth() / 2 - pauseButton.getWidth(),
-                    (scoreTable.getHeight() - pauseButton.getHeight()) / 2 + scoreTable.getY());
-        else
-            pauseButton.setPosition(scoreTable.getX() - scoreTable.getPrefWidth() / 2, scoreTable.getY() - 2f * pauseButton.getHeight());
-
-        if (inputAdapter != null) {
-            inputAdapter.setPlayScreen(this, app);
-
-            // this is named PortraitGameBlocker, because there is only portrait modus forced for gravity input
-            Input.Orientation requestedScreenOrientation = inputAdapter.getRequestedScreenOrientation();
-            if (requestedScreenOrientation != null && (requestedScreenOrientation.equals(Input.Orientation.Portrait)
-                    && !isLandscape() || isLandscape() && requestedScreenOrientation.equals(Input.Orientation.Landscape)))
-                removeGameBlocker(usePortraitGameBlocker);
-        }
     }
 
     @Override
@@ -686,6 +726,19 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
 
     public float getCenterPosY() {
         return playerArea.getY();
+    }
+
+    public boolean isLandscapeLayout() {
+        return playerArea.isLandscapeLayout();
+    }
+
+    @Override
+    public float getGameboardRight() {
+        if (playerArea.isLandscapeLayout())
+            return playerArea.getX() + playerArea.blockGroup.getX() + playerArea.blockGroup.getWidth();
+
+        // portrait layout: gesture buttons always assumed a centered gameboard
+        return stage.getWidth() / 2 + Gameboard.GAMEBOARD_COLUMNS * BlockActor.blockWidth / 2;
     }
 
     @Override

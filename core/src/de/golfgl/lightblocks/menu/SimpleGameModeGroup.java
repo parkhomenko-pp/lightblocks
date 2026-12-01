@@ -17,6 +17,7 @@ import de.golfgl.lightblocks.model.ModernFreezeModel;
 import de.golfgl.lightblocks.model.PracticeModel;
 import de.golfgl.lightblocks.model.RetroMarathonModel;
 import de.golfgl.lightblocks.model.SprintModel;
+import de.golfgl.lightblocks.model.TimedModel;
 import de.golfgl.lightblocks.scene2d.FaRadioButton;
 import de.golfgl.lightblocks.scene2d.FaTextButton;
 import de.golfgl.lightblocks.scene2d.MyStage;
@@ -466,6 +467,80 @@ public abstract class SimpleGameModeGroup extends Table implements SinglePlayerS
             InitGameParameters initGameParametersParams = new InitGameParameters();
             initGameParametersParams.setGameMode(InitGameParameters.GameMode.ModernFreeze);
             initGameParametersParams.setBeginningLevel(difficultyButton.getValue());
+            initGameParametersParams.setInputKey(PlayScreenInput.KEY_KEYORTOUCH);
+            return initGameParametersParams;
+        }
+    }
+    public static class TimedModeGroup extends SimpleGameModeGroup {
+        private FaRadioButton<Integer> timeLimitButton;
+
+        public TimedModeGroup(SinglePlayerScreen singlePlayerScreen, LightBlocksGame app) {
+            super(singlePlayerScreen, app);
+        }
+
+        @Override
+        protected int getPreselectedBeginningLevel(LightBlocksGame app) {
+            return app.localPrefs.getTimedBeginningLevel();
+        }
+
+        @Override
+        protected int getMaxBeginningValue() {
+            return 9;
+        }
+
+        @Override
+        protected String getGameModeTitle() {
+            return app.TEXTS.get("labelModel_timed");
+        }
+
+        @Override
+        public String getGameModelId() {
+            return TimedModel.getModelId(timeLimitButton.getValue());
+        }
+
+        @Override
+        protected void fillParamsTable(LightBlocksGame app) {
+            row().pad(20, 20, 0, 20);
+            ScaledLabel introLabel = new ScaledLabel(app.TEXTS.get("introModelTimed"), app.skin,
+                    LightBlocksGame.SKIN_FONT_REG, .75f);
+            introLabel.setWrap(true);
+            introLabel.setAlignment(Align.center);
+            add(introLabel).bottom().fillX().expandX();
+
+            params.row().padTop(15);
+            params.add(new ScaledLabel(app.TEXTS.get("labelTimeLimit"), app.skin,
+                    LightBlocksGame.SKIN_FONT_BIG)).expandY().bottom();
+            timeLimitButton = new FaRadioButton<>(app.skin, false);
+            for (int minutes : TimedModel.TIME_LIMIT_OPTIONS_MINUTES)
+                timeLimitButton.addEntry(minutes, "", app.TEXTS.format("labelTimeLimitMinutes", minutes));
+            int preselectedMinutes = app.localPrefs.getTimedMinutes(TimedModel.DEFAULT_TIME_LIMIT_MINUTES);
+            timeLimitButton.setValue(TimedModel.isValidTimeLimit(preselectedMinutes) ? preselectedMinutes
+                    : TimedModel.DEFAULT_TIME_LIMIT_MINUTES);
+            timeLimitButton.addListener(new ChangeListener() {
+                public void changed(ChangeEvent event, Actor actor) {
+                    refreshScores(0);
+                    menuScreen.onGameModelIdChanged();
+                }
+            });
+
+            params.row();
+            params.add(timeLimitButton);
+            menuScreen.addFocusableActor(timeLimitButton);
+
+            super.fillParamsTable(app);
+        }
+
+        @Override
+        protected void savePreselectionSettings() {
+            app.localPrefs.saveTimedSettings(timeLimitButton.getValue(), beginningLevelSlider.getValue());
+        }
+
+        @Override
+        protected InitGameParameters getInitGameParameters() {
+            InitGameParameters initGameParametersParams = new InitGameParameters();
+            initGameParametersParams.setGameMode(InitGameParameters.GameMode.Timed);
+            initGameParametersParams.setBeginningLevel(beginningLevelSlider.getValue());
+            initGameParametersParams.setTimeLimitMinutes(timeLimitButton.getValue());
             initGameParametersParams.setInputKey(PlayScreenInput.KEY_KEYORTOUCH);
             return initGameParametersParams;
         }

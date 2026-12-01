@@ -17,6 +17,7 @@
     <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.model.RetroMarathonModel"/>
     <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.model.ModernFreezeModel"/>
     <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.model.PracticeModel"/>
+    <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.model.TimedModel"/>
     <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.model.Gameboard"/>
     <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.state.BestScore"/>
     <extend-configuration-property name="gdx.reflect.include" value="de.golfgl.lightblocks.state.CloudGameState"/>

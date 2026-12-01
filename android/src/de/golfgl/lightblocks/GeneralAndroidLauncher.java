@@ -102,7 +102,8 @@ abstract class GeneralAndroidLauncher extends AndroidApplication {
 
             @Override
             public void unlockOrientation() {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                setRequestedOrientation(localPrefs != null && localPrefs.isLandscapeLayout() ?
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
                 updateGestureExclusion(false);
             }
 
