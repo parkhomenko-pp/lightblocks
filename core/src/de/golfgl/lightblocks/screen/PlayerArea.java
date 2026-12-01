@@ -208,14 +208,16 @@ public class PlayerArea extends Group implements IGameModelListener {
         if (!gameModel.isGhostPieceAllowedByGameModel())
             blockGroup.setGhostPieceVisibility(false);
 
-        // complete the Score Table
-        if (gameModel.showBlocksScore()) {
+        // complete the Score Table. If the user hides the counters, blocks and time are not shown. Only exception
+        // is a time label that is not a plain clock (freeze meter, turn time), as it is part of the gameplay
+        boolean countersHidden = scoreTable.isCountersHidden();
+        if (gameModel.showBlocksScore() && !countersHidden) {
             scoreTable.row();
             final Label labelBlocks = new ScaledLabel(app.TEXTS.get("labelBlocksScore").toUpperCase(), app.skin);
             app.theme.setScoreColor(labelBlocks);
             scoreTable.add(labelBlocks).right().bottom().padBottom(-2).spaceRight(3);
             scoreTable.add(blocksLeft).left().colspan(3);
-        } else if (gameModel.showTime()) {
+        } else if (gameModel.showTime() && (!countersHidden || gameModel.getShownTimeDescription() != null)) {
             scoreTable.row();
             String timeLabelDescString = gameModel.getShownTimeDescription();
             if (timeLabelDescString == null)
@@ -938,6 +940,8 @@ public class PlayerArea extends Group implements IGameModelListener {
 
     @Override
     public void showMotivation(MotivationTypes achievement, @Nullable String extraMsg) {
+        if (scoreTable.isCountersHidden() && isRevealingCounters(achievement))
+            return;
 
         boolean playSound = true;
         boolean vibrate = true;
@@ -1052,6 +1056,22 @@ public class PlayerArea extends Group implements IGameModelListener {
 
         if (!text.isEmpty())
             addMotivationText(text.toUpperCase(), duration);
+    }
+
+    /**
+     * @return true if the motivation tells something about score, lines, dropped blocks or highscore, which
+     * should not be shown when the user hid the counters
+     */
+    private static boolean isRevealingCounters(MotivationTypes achievement) {
+        switch (achievement) {
+            case tenLinesCleared:
+            case hundredBlocksDropped:
+            case newHighscore:
+            case bonusScore:
+                return true;
+            default:
+                return false;
+        }
     }
 
     protected void updateTimeLabel() {

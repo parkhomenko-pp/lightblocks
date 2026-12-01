@@ -30,6 +30,7 @@ public class LocalPrefs {
     private static final String PREF_KEY_TIMED_MINUTES = "timedMinutes";
     private static final String PREF_KEY_TIMED_LEVEL = "timedLevel";
     private static final String PREF_KEY_LANDSCAPE_LAYOUT = "landscapeLayout";
+    private static final String PREF_KEY_HIDE_GAME_COUNTERS = "hideGameCounters";
     private static final String PREF_KEY_SPACTIVEPAGE = "singlePlayerPage";
     private static final String PREF_KEY_MPACTIVEPAGE = "multiplayerPage";
     private static final String KEY_SCREENSHOWNPREFIX = "versionShownScreen_";
@@ -360,6 +361,18 @@ public class LocalPrefs {
 
     public void setLandscapeLayout(boolean landscapeLayout) {
         prefs.putBoolean(PREF_KEY_LANDSCAPE_LAYOUT, landscapeLayout);
+        prefs.flush();
+    }
+
+    /**
+     * @return true if score, lines and time should not be shown while playing, only the level
+     */
+    public boolean isHideGameCounters() {
+        return prefs.getBoolean(PREF_KEY_HIDE_GAME_COUNTERS, false);
+    }
+
+    public void setHideGameCounters(boolean hideGameCounters) {
+        prefs.putBoolean(PREF_KEY_HIDE_GAME_COUNTERS, hideGameCounters);
         prefs.flush();
     }
 

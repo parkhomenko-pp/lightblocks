@@ -752,6 +752,7 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
         private ScoreLabel scoreNum;
         private ScoreLabel levelNum;
         private ScoreLabel linesNum;
+        private final boolean countersHidden;
 
         public PlayScoreTable(LightBlocksGame app) {
             this.app = app;
@@ -765,24 +766,40 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
             add(levelNum).left();
             Label linesLabel = new ScaledLabel(app.TEXTS.get("labelLines").toUpperCase(), app.skin);
             app.theme.setScoreColor(linesLabel);
-            add(linesLabel).right().bottom().padBottom(-2).spaceLeft(10).spaceRight(3);
             linesNum = new ScoreLabel(3, 0, app.skin, LightBlocksGame.SKIN_FONT_TITLE);
             app.theme.setScoreColor(linesNum);
             linesNum.setCountingSpeed(100);
-            add(linesNum).left();
-            row();
             Label scoreLabel = new ScaledLabel(app.TEXTS.get("labelScore").toUpperCase(), app.skin);
             app.theme.setScoreColor(scoreLabel);
-            add(scoreLabel).right().bottom().padBottom(-2).spaceRight(3);
             firstColWidth = 3 + scoreLabel.getPrefWidth();
             scoreNum = new ScoreLabel(8, 0, app.skin, LightBlocksGame.SKIN_FONT_TITLE);
             app.theme.setScoreColor(scoreNum);
             scoreNum.setCountingSpeed(2000);
             scoreNum.setMaxCountingTime(1);
-            add(scoreNum).left().colspan(3);
+
+            // lines and score are always kept up to date, but only shown if the user did not hide the counters
+            countersHidden = app.localPrefs.isHideGameCounters();
+            if (!countersHidden) {
+                add(linesLabel).right().bottom().padBottom(-2).spaceLeft(10).spaceRight(3);
+                add(linesNum).left();
+                row();
+                add(scoreLabel).right().bottom().padBottom(-2).spaceRight(3);
+                add(scoreNum).left().colspan(3);
+            }
+        }
+
+        /**
+         * @return true if the user chose to see only the level while playing
+         */
+        public boolean isCountersHidden() {
+            return countersHidden;
         }
 
         public void setEmphasizeTresholds() {
+            // no red flashing of the counters if the user does not want to know about them
+            if (countersHidden)
+                return;
+
             levelNum.setEmphasizeTreshold(1, app.theme.emphasizeColor);
             scoreNum.setEmphasizeTreshold(1000, app.theme.emphasizeColor);
         }
@@ -804,7 +821,7 @@ public class PlayScreen extends AbstractScreen implements OnScreenGamepad.IOnScr
         }
 
         public void setLinesToClear(int linesToClear) {
-            if (linesToClear == 0)
+            if (linesToClear == 0 || countersHidden)
                 return;
 
             String txtLinesToClear = String.valueOf(linesToClear);

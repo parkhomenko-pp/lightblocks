@@ -88,6 +88,7 @@ public class SettingsScreen extends AbstractMenuDialog {
 
         groupPager = new PagedScrollPane<>(app.skin, LightBlocksGame.SKIN_STYLE_PAGER);
         groupPager.addPage(generalGroup);
+        groupPager.addPage(new GameScreenSettings());
         gesturesGroup = new TouchInputSettings();
         if (PlayScreenInput.isInputTypeAvailable(PlayScreenInput.KEY_TOUCHSCREEN))
             groupPager.addPage(gesturesGroup);
@@ -198,19 +199,6 @@ public class SettingsScreen extends AbstractMenuDialog {
             });
             showGhostpiece.focusToSouth =  colorModeCheck;
 
-            final FaRadioButton<Boolean> screenLayoutButton = new FaRadioButton<>(app.skin,
-                    GlowLabelButton.FONT_SCALE_SUBMENU, false);
-            screenLayoutButton.addEntry(false, "", app.TEXTS.get("menuScreenLayoutPortrait"));
-            screenLayoutButton.addEntry(true, "", app.TEXTS.get("menuScreenLayoutLandscape"));
-            screenLayoutButton.setValue(app.localPrefs.isLandscapeLayout());
-            screenLayoutButton.addListener(new ChangeListener() {
-                @Override
-                public void changed(ChangeEvent event, Actor actor) {
-                    app.localPrefs.setLandscapeLayout(screenLayoutButton.getValue());
-                    app.unlockOrientation();
-                }
-            });
-
             GlowLabelButton gamePadButton = new GlowLabelButton(FontAwesome.DEVICE_GAMEPAD, app.TEXTS.get
                     ("menuGamepadConfig"), app.skin, GlowLabelButton.FONT_SCALE_SUBMENU, 1f);
             gamePadButton.addListener(new ChangeListener() {
@@ -275,16 +263,14 @@ public class SettingsScreen extends AbstractMenuDialog {
             gridIntensity.add(gridPreview);
             gridIntensity.add(gridIntensitySlider).minHeight(40).fill(false, true)
                     .width(.5f * LightBlocksGame.nativeGameWidth).left();
-            add(gridIntensity).padTop(4);
+            add(gridIntensity).padTop(12);
 
             row();
             add(showGhostpiece);
 
             row();
-            add(colorModeCheck).padTop(-10);
+            add(colorModeCheck).padTop(-10).padBottom(12);
 
-            row();
-            add(screenLayoutButton);
 
             if (app.canInstallTheme()) {
                 row();
@@ -304,7 +290,6 @@ public class SettingsScreen extends AbstractMenuDialog {
             addFocusableActor(gridIntensitySlider);
             addFocusableActor(colorModeCheck);
             addFocusableActor(showGhostpiece);
-            addFocusableActor(screenLayoutButton);
             addFocusableActor(gamePadButton);
             addFocusableActor(themeButton);
         }
@@ -320,6 +305,66 @@ public class SettingsScreen extends AbstractMenuDialog {
 
         public Actor getDefaultActor() {
             return menuMusicButton;
+        }
+    }
+
+    private class GameScreenSettings extends Table implements ISettingsGroup {
+        private final FaRadioButton<Boolean> screenLayoutButton;
+
+        private GameScreenSettings() {
+            screenLayoutButton = new FaRadioButton<>(app.skin,
+                    GlowLabelButton.FONT_SCALE_SUBMENU, false);
+            screenLayoutButton.addEntry(false, "", app.TEXTS.get("menuScreenLayoutPortrait"));
+            screenLayoutButton.addEntry(true, "", app.TEXTS.get("menuScreenLayoutLandscape"));
+            screenLayoutButton.setValue(app.localPrefs.isLandscapeLayout());
+            screenLayoutButton.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    app.localPrefs.setLandscapeLayout(screenLayoutButton.getValue());
+                    app.unlockOrientation();
+                }
+            });
+
+            final FaCheckbox hideCountersCheck = new FaCheckbox(app.TEXTS.get("menuHideGameCounters"), app.skin);
+            hideCountersCheck.setChecked(app.localPrefs.isHideGameCounters());
+            hideCountersCheck.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    app.localPrefs.setHideGameCounters(hideCountersCheck.isChecked());
+                }
+            });
+
+            ScaledLabel hideCountersDesc = new ScaledLabel(app.TEXTS.get("menuHideGameCountersDesc"), app.skin,
+                    LightBlocksGame.SKIN_FONT_REG, .75f);
+            hideCountersDesc.setWrap(true);
+            hideCountersDesc.setAlignment(Align.center);
+
+            pad(0, 20, 0, 20);
+            defaults().expandY();
+
+            row();
+            add(new ScaledLabel(app.TEXTS.get("menuGameScreen"), app.skin, LightBlocksGame.SKIN_FONT_TITLE, .8f)).top();
+
+            row();
+            add(screenLayoutButton);
+
+            row();
+            Table hideCounters = new Table();
+            hideCounters.add(hideCountersCheck);
+            hideCounters.row();
+            hideCounters.add(hideCountersDesc).fillX().expandX().padTop(5);
+            add(hideCounters).fillX();
+
+            // fill the rest of the page
+            row();
+            add();
+
+            addFocusableActor(screenLayoutButton);
+            addFocusableActor(hideCountersCheck);
+        }
+
+        public Actor getDefaultActor() {
+            return screenLayoutButton;
         }
     }
 
